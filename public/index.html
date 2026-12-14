@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#241c18">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>مسابقة رصف</title>
+<title>منصة التواصل الداخلي | رصف</title>
 <link rel="icon" href="/rasf-logo.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,9 +17,10 @@
 <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
 <main class="app-shell">
   <header class="topbar">
-    <a href="/" class="brand" aria-label="مسابقة رصف"><span id="brand-mark" class="brand-mark"><img src="/rasf-logo.png" alt="شعار رصف"></span><span>رصف</span></a>
+    <a href="/" class="brand" aria-label="منصة التواصل الداخلي"><span id="brand-mark" class="brand-mark"><img src="/rasf-logo.png" alt="شعار رصف"></span><span>رصف</span></a>
     <nav class="main-nav" aria-label="التنقل الرئيسي">
       <button class="nav-link active" data-view="display">المسابقة</button>
+      <button class="nav-link" data-view="plus" lang="en" dir="ltr">RASF Plus</button>
       <button class="nav-link" data-view="results">النتائج</button>
       <button class="nav-link" data-view="account" id="nav-account">حسابي</button>
       <button class="nav-link" data-view="admin" id="nav-admin" hidden>الإدارة</button>
@@ -82,6 +83,12 @@
   </section>
 
   <!-- ================= My account ================= -->
+  <section id="plus" class="view" aria-labelledby="plus-title">
+    <div class="page-heading"><p class="eyebrow" lang="en" dir="ltr" style="text-align:right">RASF Plus</p><h1 id="plus-title">عروض وخصومات الموظفين</h1><p>عروض حصرية لموظفي رصف من شركائنا. استخدم الكود أو افتح رابط العرض عند الشراء.</p></div>
+    <div id="plus-filters" class="plus-filters" role="group" aria-label="تصنيف العروض"></div>
+    <div id="plus-grid" class="plus-grid"></div>
+  </section>
+
   <section id="account" class="view" aria-labelledby="account-title">
     <div class="page-heading"><p class="eyebrow">حسابي</p><h1 id="account-title">أهلًا</h1><p id="account-role"></p></div>
     <div class="kpi-row" id="account-kpis"></div>
@@ -147,6 +154,7 @@
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">▣</span><button class="mini-button" data-resource="screen" type="button">+ شاشة</button></div><h2>شاشات العرض</h2><p>اختر ما تعرضه كل شاشة وانسخ رابطها لجهاز LG.</p><div id="screen-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">✹</span><button class="mini-button" data-resource="event" type="button">+ فعالية</button></div><h2>استوديو الفعاليات</h2><p>جهّز باقة الفعالية: مسابقة وصورة ومجموعة شاشات، ثم شغّلها بضغطة.</p><div id="event-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">✉</span><span id="message-badge" class="resource-status">٠ جديدة</span></div><h2>رسائل الموظفين</h2><p>راجع الرسائل ثم اعرض المختار منها على الشاشات.</p><div id="message-list" class="resource-list"></div></article>
+      <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">＋</span><button class="mini-button" data-resource="offer" type="button">+ عرض</button></div><h2 lang="en" dir="ltr" style="text-align:right">RASF Plus</h2><p>عروض وخصومات الموظفين: تظهر في صفحة «RASF Plus» عند الموظفين.</p><div id="offer-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">☺</span><button class="mini-button" data-resource="survey" type="button">+ تقييم</button></div><h2>تقييم الرضا</h2><p>بعد كل فعالية أو كل ربع سنة: يختار الموظف وجهًا من أربعة، بدون اسم.</p><div id="survey-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">⌘</span></div><h2>روابط المنصة</h2><p>رابط الموظفين يفتحه رمز QR، ورابط كل شاشة في قائمة الشاشات.</p><div id="link-list" class="resource-list"></div></article>
     </div>

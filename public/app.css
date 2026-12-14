@@ -257,3 +257,30 @@ html.screen-mode .featured-message{margin-top:auto}
 .survey-results .sr-actions{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:600px){.survey-card{padding:22px 16px}.survey-faces{gap:6px}.face{padding:10px 2px}.face .emo{font-size:34px}.face .lbl{font-size:12px}.survey-results .bar-row{grid-template-columns:1fr 80px}}
 .screen-mode .survey-card{display:none!important}
+
+/* ---------------- RASF Plus (offers) ---------------- */
+.plus-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.plus-filters:empty{display:none}
+.chip{font:inherit;font-size:15px;border:1px solid #d8c5ae;background:#fffaf3;color:#5c4433;border-radius:99px;padding:7px 16px;cursor:pointer}
+.chip[aria-pressed=true]{background:#8d6d52;border-color:#8d6d52;color:#fff8ef;font-weight:700}
+.plus-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding-bottom:30px}
+.offer-card{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.offer-img{width:100%;aspect-ratio:16/9;object-fit:cover;background:#eadbca;display:block}
+.offer-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.offer-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.offer-partner{color:#8d6d52;font-weight:700;font-size:15px}
+.offer-badge{background:#8d6d52;color:#fff8ef;font-weight:700;border-radius:10px;padding:5px 11px;font-size:15px;white-space:nowrap}
+.offer-card h3{margin:0;font-size:21px;line-height:1.45}
+.offer-desc{margin:0;color:#5c4433;line-height:1.7;white-space:pre-line}
+.offer-meta{display:flex;flex-wrap:wrap;gap:8px;color:#8a7462;font-size:14px}
+.offer-meta span{background:#f1e6d8;border-radius:8px;padding:3px 9px}
+.offer-code{margin-top:auto;display:flex;align-items:center;gap:8px;border:1.5px dashed #b99677;border-radius:12px;padding:8px 10px 8px 8px;background:#fffaf3}
+.offer-code code{flex:1;font-size:18px;font-weight:700;letter-spacing:.04em;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.offer-actions{display:flex;gap:10px;flex-wrap:wrap}
+.offer-actions a{text-decoration:none;text-align:center;flex:1}
+.offer-body .offer-code+.offer-actions{margin-top:4px}
+.offer-body>.offer-actions:first-of-type{margin-top:auto}
+.plus-empty{grid-column:1/-1;text-align:center;padding:48px 20px;color:#765840}
+.plus-empty b{display:block;font-size:22px;color:#241b16;margin-bottom:6px}
+@media(max-width:600px){.plus-grid{grid-template-columns:1fr;gap:16px}.offer-card h3{font-size:19px}}
+.screen-mode #plus{display:none!important}

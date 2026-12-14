@@ -2,6 +2,7 @@
 import schemaSql from "../migrations/0001_init.sql";
 import pairingSql from "../migrations/0002_tv_pairing.sql";
 import surveysSql from "../migrations/0003_surveys.sql";
+import offersSql from "../migrations/0004_offers.sql";
 
 export interface Env {
   DB: D1Database;
@@ -206,6 +207,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
   if (!(await tableExists(db, "SELECT version FROM app_state WHERE id = 1"))) pending.push(...sqlStatements(schemaSql));
   if (!(await tableExists(db, "SELECT 1 FROM screen_pairings LIMIT 1"))) pending.push(...sqlStatements(pairingSql));
   if (!(await tableExists(db, "SELECT 1 FROM survey_responses LIMIT 1"))) pending.push(...sqlStatements(surveysSql));
+  if (!(await tableExists(db, "SELECT 1 FROM offers LIMIT 1"))) pending.push(...sqlStatements(offersSql));
   if (pending.length) await db.batch(pending.map((x) => db.prepare(x)));
   schemaReady = true;
 }

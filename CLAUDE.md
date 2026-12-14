@@ -1,19 +1,19 @@
-# CLAUDE.md — Rasf events platform
+# CLAUDE.md — Rasf internal communication platform (منصة التواصل الداخلي)
 
 Instructions for Claude when working on this repository.
 
 ## What this is
-An internal events/quiz platform for Rasf Investment (Dam Holding Group, Saudi Arabia). Employees scan a QR code and answer questions. LG StanbyME portrait screens, driven by the Nayra (النيرة) signage CMS, display the quiz. Managers run everything from `/admin`.
+The official name is «منصة التواصل الداخلي» (internal communication platform). An internal events/quiz platform for Rasf Investment (Dam Holding Group, Saudi Arabia). Employees scan a QR code and answer questions. LG StanbyME portrait screens, driven by the Nayra (النيرة) signage CMS, display the quiz. Managers run everything from `/admin`.
 
 - Live: https://rasf-events.rasf.workers.dev (screens: `/tv`, admin: `/admin`)
 - Stack: one Cloudflare Worker (TypeScript, no framework) + Cloudflare D1 (SQLite). Free plan only — do not add paid services (R2, Access, KV paid tiers) without the owner's approval.
 - UI language: Arabic, RTL. All user-facing text in Arabic. The owner communicates in Gulf Arabic.
 
 ## Map
-- `src/index.ts` routing + security headers · `src/api.ts` business logic · `src/auth.ts` staff/participant auth · `src/lib.ts` helpers + `ensureSchema` (auto-creates/upgrades tables) · `src/surveys.ts` anonymous 4-face satisfaction surveys (one response per device, hashed cookie token; staff see totals and unsigned comments only).
+- `src/index.ts` routing + security headers · `src/api.ts` business logic · `src/auth.ts` staff/participant auth · `src/lib.ts` helpers + `ensureSchema` (auto-creates/upgrades tables) · `src/offers.ts` RASF Plus employee offers/discounts (public read of visible offers, staff CRUD) · `src/surveys.ts` anonymous 4-face satisfaction surveys (one response per device, hashed cookie token; staff see totals and unsigned comments only).
 - `public/` vanilla HTML/CSS/JS SPA (`app.js` is the whole front end), `public/_headers` CSP. Screen pages (`/tv`, `/screen/*`) are allowed to be framed (the Nayra CMS embeds them); everything else is `frame-ancestors 'none'`.
 - `migrations/*.sql` schema. Production does NOT run `wrangler d1 migrations apply`; `ensureSchema` applies new migrations idempotently, so any new migration must also be wired into `ensureSchema`.
-- `tests/e2e.py` Playwright end-to-end suite (70 checks) — run against `npx wrangler dev --local`.
+- `tests/e2e.py` Playwright end-to-end suite (81 checks) — run against `npx wrangler dev --local`.
 - `HANDOVER.md` full technical handover (Arabic).
 
 ## Rules

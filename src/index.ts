@@ -4,6 +4,7 @@ import { Body, Env, HttpError, ensureSchema, fail, json, pathId } from "./lib";
 import * as auth from "./auth";
 import * as api from "./api";
 import * as surveys from "./surveys";
+import * as offers from "./offers";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -69,6 +70,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   }
   if (p0 === "messages" && m === "POST" && !p1) return api.sendMessage(req, env, b);
   if (p0 === "account" && m === "GET") return api.myAccount(req, env);
+  if (p0 === "offers" && !p1 && m === "GET") return offers.publicOffers(env);
   if (p0 === "survey" && p1) {
     if (p2 === "mine" && m === "GET") return surveys.mine(req, env, pathId(p1));
     if (!p2 && m === "POST") return surveys.respond(req, env, pathId(p1), b);
@@ -97,6 +99,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       if (p2 && parts[3] === "transfer-owner" && m === "POST") return auth.transferOwner(req, env, pathId(p2));
     }
     if (p1 === "surveys") return surveys.adminRoute(req, env, p2, parts[3], b);
+    if (p1 === "offers") return offers.adminRoute(req, env, p2, parts[3], b);
     return api.adminRoute(req, env, parts.slice(1), b);
   }
   fail(404, "not_found", "المسار غير موجود.");

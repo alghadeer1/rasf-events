@@ -37,6 +37,7 @@ const S = {
   run: null, kioskName: '', renaming: false,
   insights: {}, staffList: null, people: null,
   survey: { id: null, mine: null, pick: null, sending: false }, surveyOpen: null, surveyDetail: {},
+  plus: { offers: null, cat: '', error: '' },
   skew: 0,
 };
 const serverNow = () => Date.now() + S.skew;
@@ -411,6 +412,37 @@ $('#survey-send').onclick = async () => {
 };
 buildFaces();
 
+/* ---------------- RASF Plus: offers for employees ---------------- */
+async function loadOffers() {
+  try { const r = await api('GET', '/api/offers'); S.plus.offers = r.offers; S.plus.error = ''; }
+  catch (e) { S.plus.error = e.message; }
+  renderPlus();
+}
+function offerCard(o, preview) {
+  const body = el('div', { class: 'offer-body' },
+    el('div', { class: 'offer-top' }, el('span', { class: 'offer-partner', text: o.partner }), o.discount ? el('span', { class: 'offer-badge', text: o.discount }) : null),
+    el('h3', { text: o.title }),
+    o.description ? el('p', { class: 'offer-desc', text: o.description }) : null,
+    (o.category || o.end) ? el('div', { class: 'offer-meta' }, o.category ? el('span', { text: o.category }) : null, o.end ? el('span', { text: 'ساري حتى ' + fmtDate(o.end) }) : null) : null);
+  if (o.code) body.append(el('div', { class: 'offer-code' }, el('code', { text: o.code }),
+    el('button', { class: 'secondary-button', type: 'button', style: 'padding:7px 12px;font-size:14px', text: 'نسخ الكود',
+      onclick: async () => { try { await navigator.clipboard.writeText(o.code); toast('تم نسخ الكود.'); } catch { toast('انسخ الكود يدويًا.'); } } })));
+  if (o.link) body.append(el('div', { class: 'offer-actions' }, el('a', { class: 'primary-button', href: o.link, target: '_blank', rel: 'noopener noreferrer', text: 'افتح العرض' })));
+  return el('article', { class: 'offer-card glass-panel' + (preview ? ' preview' : '') }, o.imageUrl ? el('img', { class: 'offer-img', src: o.imageUrl, alt: '', loading: 'lazy' }) : null, body);
+}
+function renderPlus() {
+  const grid = $('#plus-grid'), bar = $('#plus-filters');
+  grid.replaceChildren(); bar.replaceChildren();
+  const list = S.plus.offers;
+  if (!list) { grid.append(el('div', { class: 'plus-empty', text: S.plus.error || 'جارٍ تحميل العروض…' })); return; }
+  const cats = [...new Set(list.map((o) => o.category).filter(Boolean))];
+  if (S.plus.cat && !cats.includes(S.plus.cat)) S.plus.cat = '';
+  if (cats.length > 1) ['', ...cats].forEach((c) => bar.append(el('button', { class: 'chip', type: 'button', 'aria-pressed': String(S.plus.cat === c), text: c || 'الكل', onclick: () => { S.plus.cat = c; renderPlus(); } })));
+  const shown = list.filter((o) => !S.plus.cat || o.category === S.plus.cat);
+  if (!shown.length) { grid.append(el('div', { class: 'plus-empty' }, el('b', { text: 'لا توجد عروض حاليًا' }), document.createTextNode('تابعنا، العروض الجديدة تظهر هنا أول بأول.'))); return; }
+  shown.forEach((o) => grid.append(offerCard(o)));
+}
+
 const pairing = { token: null, code: null, timer: null, gen: 0 };
 function showBadge() {
   const b = $('#pair-badge'); if (!b) return;
@@ -469,7 +501,7 @@ function drawQR(target) {
 /* ======================================================================
    Admin
    ====================================================================== */
-const A = () => S.admin || { competitions: [], questions: [], groups: [], screens: [], events: [], media: [], pendingMessages: [], surveys: [], state: {} };
+const A = () => S.admin || { competitions: [], questions: [], groups: [], screens: [], events: [], media: [], pendingMessages: [], surveys: [], offers: [], state: {} };
 const isOwner = () => S.staff && S.staff.role === 'owner';
 const activeComp = () => { const id = A().state.activeCompetitionId; return A().competitions.find((c) => c.id === id) || null; };
 const compQuestions = (cid) => A().questions.filter((q) => q.competitionId === cid);
@@ -540,7 +572,7 @@ function renderAdmin() {
         el('button', { class: 'mini-button', type: 'button', text: 'تعديل', onclick: () => openResource('event', e.id) }),
         confirmButton('حذف', () => act(() => api('DELETE', `/api/admin/events/${e.id}`), 'تم حذف الفعالية.')))));
   });
-  renderMessagesAdmin(); renderSurveysAdmin(); renderLinks(); renderMedia(); renderQuestionsAdmin();
+  renderMessagesAdmin(); renderSurveysAdmin(); renderOffersAdmin(); renderLinks(); renderMedia(); renderQuestionsAdmin();
   $('#identity-lock').hidden = isOwner();
   ['#logo-upload', '#primary-color', '#accent-color', '#background-color', '#save-identity', '#reset-identity'].forEach((x) => ($(x).disabled = !isOwner()));
   $('#schedule-for').textContent = c ? 'المسابقة النشطة: ' + c.name : 'فعّل مسابقة أولًا لضبط جدولتها.';
@@ -549,6 +581,30 @@ function renderAdmin() {
   $('#next-question').disabled = !c; $('#stop-question').disabled = !a.state.activeQuestionId;
   if (!$('#pane-insights').hidden) renderInsights();
   if (!$('#pane-roles').hidden) renderRoles();
+}
+
+/* ---------------- RASF Plus (admin) ---------------- */
+function offerStatus(o) {
+  if (o.hidden) return 'مخفي';
+  const w = compWindow(o);
+  return w === 'before' ? 'مجدول' : w === 'after' ? 'منتهي' : 'ظاهر الآن';
+}
+function renderOffersAdmin() {
+  const list = $('#offer-list'); list.replaceChildren();
+  const a = A();
+  if (!a.offers.length) list.append(el('div', { class: 'empty', text: 'أضف أول عرض، مثل: «خصم ٢٠٪ في نادي …».' }));
+  a.offers.forEach((o) => {
+    const st = offerStatus(o);
+    const sub = [o.partner, o.discount, o.end ? 'حتى ' + fmtDate(o.end) : null].filter(Boolean).join(' · ');
+    list.append(el('div', { class: 'resource-item' },
+      el('span', { class: 'ri-name' }, el('b', { text: o.title }), el('br'), el('small', { style: 'color:#8a7462', text: sub })),
+      el('span', { class: 'resource-status' + (st === 'ظاهر الآن' ? ' on' : ''), text: st }),
+      el('span', { class: 'ri-actions' },
+        o.hidden ? el('button', { class: 'mini-button', type: 'button', text: 'إظهار', onclick: () => quiet(act(() => api('POST', `/api/admin/offers/${o.id}/show`), 'العرض ظاهر للموظفين.')) })
+          : el('button', { class: 'mini-button', type: 'button', text: 'إخفاء', onclick: () => quiet(act(() => api('POST', `/api/admin/offers/${o.id}/hide`), 'تم إخفاء العرض.')) }),
+        el('button', { class: 'mini-button', type: 'button', text: 'تعديل', onclick: () => openResource('offer', o.id) }),
+        confirmButton('حذف', () => act(() => api('DELETE', `/api/admin/offers/${o.id}`), 'تم حذف العرض.')))));
+  });
 }
 
 /* ---------------- satisfaction surveys (admin) ---------------- */
@@ -799,15 +855,15 @@ $('#question-form').addEventListener('submit', async (e) => {
 
 /* resource editor (competition / group / screen / event) */
 function openResource(type, id) {
-  const lists = { competition: A().competitions, group: A().groups, screen: A().screens, event: A().events, survey: A().surveys.map((x) => ({ ...x, name: x.title })) };
+  const lists = { competition: A().competitions, group: A().groups, screen: A().screens, event: A().events, survey: A().surveys.map((x) => ({ ...x, name: x.title })), offer: A().offers.map((x) => ({ ...x, name: x.title })) };
   const cur = id ? byId(lists[type], id) || {} : {};
-  const titles = { competition: 'مسابقة', group: 'مجموعة عرض', screen: 'شاشة عرض', event: 'فعالية', survey: 'تقييم رضا' };
+  const titles = { competition: 'مسابقة', group: 'مجموعة عرض', screen: 'شاشة عرض', event: 'فعالية', survey: 'تقييم رضا', offer: 'عرض RASF Plus' };
   $('#resource-title').textContent = (id ? 'تعديل ' : 'إضافة ') + titles[type]; $('#resource-type').value = type; $('#resource-id').value = id || ''; $('#resource-error').textContent = '';
   const w = $('#field-wrap'); w.replaceChildren();
   const field = (label, input) => w.append(el('label', {}, label, input));
   const input = (attrs, value) => { const i = el('input', attrs); i.value = value || ''; return i; };
   const select = (sid, opts, val, empty) => { const s = el('select', { id: sid }); if (empty) s.append(el('option', { value: '', text: empty })); opts.forEach((o) => s.append(el('option', { value: o.id, text: o.name }))); s.value = val ? String(val) : ''; return s; };
-  const nameLabels = { competition: 'اسم المسابقة', group: 'اسم المجموعة', screen: 'اسم الشاشة', event: 'اسم الفعالية أو اليوم العالمي', survey: 'عنوان التقييم (يظهر للموظفين)' };
+  const nameLabels = { competition: 'اسم المسابقة', group: 'اسم المجموعة', screen: 'اسم الشاشة', event: 'اسم الفعالية أو اليوم العالمي', survey: 'عنوان التقييم (يظهر للموظفين)', offer: 'عنوان العرض (مثل: خصم على الاشتراك السنوي)' };
   field(nameLabels[type], input({ id: 'r-name', maxlength: '80' }, cur.name));
   if (type === 'competition') { field('بداية المسابقة (اختياري)', input({ id: 'r-start', type: 'datetime-local' }, toLocalInput(cur.start))); field('نهاية المسابقة (اختياري)', input({ id: 'r-end', type: 'datetime-local' }, toLocalInput(cur.end))); }
   if (type === 'screen') field('مجموعة العرض', select('r-group', A().groups, cur.groupId, 'بدون مجموعة'));
@@ -815,6 +871,21 @@ function openResource(type, id) {
     field('الفعالية المرتبطة (اختياري)', select('r-sevent', A().events, cur.eventId, 'بدون فعالية (مثلًا تقييم ربع سنوي)'));
     field('بداية التقييم (اختياري، فارغ = يبدأ فورًا)', input({ id: 'r-sstart', type: 'datetime-local' }, toLocalInput(cur.start)));
     field('نهاية التقييم (اختياري، فارغ = حتى تغلقه)', input({ id: 'r-send', type: 'datetime-local' }, toLocalInput(cur.end)));
+  }
+  if (type === 'offer') {
+    $('#r-name').maxLength = 100;
+    field('الجهة المقدّمة للعرض', input({ id: 'r-opartner', maxlength: '80' }, cur.partner));
+    field('الخصم (يظهر كشارة، مثل: ٢٠٪)', input({ id: 'r-odisc', maxlength: '40' }, cur.discount));
+    const cats = [...new Set(A().offers.map((o) => o.category).filter(Boolean))];
+    const dl = el('datalist', { id: 'r-ocats' }); cats.forEach((c) => dl.append(el('option', { value: c })));
+    field('التصنيف (اختياري، مثل: مطاعم، صحة، سفر)', el('span', {}, input({ id: 'r-ocat', maxlength: '40', list: 'r-ocats', style: 'width:100%' }, cur.category), dl));
+    const ta = el('textarea', { id: 'r-odesc', maxlength: '600', placeholder: 'طريقة الاستفادة والشروط' }); ta.value = cur.description || '';
+    field('التفاصيل (اختياري)', ta);
+    field('كود الخصم (اختياري)', input({ id: 'r-ocode', maxlength: '60', dir: 'ltr' }, cur.code));
+    field('رابط العرض (اختياري، يبدأ بـ https://)', input({ id: 'r-olink', maxlength: '500', type: 'url', dir: 'ltr', placeholder: 'https://' }, cur.link));
+    field('صورة العرض (من مكتبة الصور، اختياري)', select('r-omedia', A().media.map((m) => ({ id: m.id, name: m.name || 'بدون اسم' })), cur.mediaId, 'بدون صورة'));
+    field('يظهر من (اختياري، فارغ = فورًا)', input({ id: 'r-ostart', type: 'datetime-local' }, toLocalInput(cur.start)));
+    field('ينتهي في (اختياري، فارغ = بدون نهاية)', input({ id: 'r-oend', type: 'datetime-local' }, toLocalInput(cur.end)));
   }
   if (type === 'event') {
     field('تاريخ الفعالية', input({ id: 'r-date', type: 'date' }, cur.date ? toLocalInput(cur.date).slice(0, 10) : ''));
@@ -830,11 +901,19 @@ $('#resource-form').addEventListener('submit', async (e) => {
   const type = $('#resource-type').value, id = $('#resource-id').value, name = $('#r-name').value.trim();
   const err = $('#resource-error');
   if (!name) { err.textContent = 'اكتب الاسم.'; return; }
-  const coll = { competition: 'competitions', group: 'groups', screen: 'screens', event: 'events', survey: 'surveys' }[type];
+  const coll = { competition: 'competitions', group: 'groups', screen: 'screens', event: 'events', survey: 'surveys', offer: 'offers' }[type];
   const data = { name };
   if (type === 'competition') { data.start = fromLocalInput($('#r-start').value); data.end = fromLocalInput($('#r-end').value); if (data.start && data.end && data.end <= data.start) { err.textContent = 'النهاية يجب أن تكون بعد البداية.'; return; } }
   if (type === 'screen') data.groupId = $('#r-group').value || null;
   if (type === 'survey') { delete data.name; data.title = name; data.eventId = $('#r-sevent').value || null; data.start = fromLocalInput($('#r-sstart').value); data.end = fromLocalInput($('#r-send').value); if (data.start && data.end && data.end <= data.start) { err.textContent = 'النهاية يجب أن تكون بعد البداية.'; return; } }
+  if (type === 'offer') {
+    delete data.name; data.title = name; data.partner = $('#r-opartner').value.trim();
+    if (!data.partner) { err.textContent = 'اكتب اسم الجهة المقدّمة للعرض.'; return; }
+    data.discount = $('#r-odisc').value.trim() || null; data.category = $('#r-ocat').value.trim() || null; data.description = $('#r-odesc').value.trim() || null;
+    data.code = $('#r-ocode').value.trim() || null; data.link = $('#r-olink').value.trim() || null; data.mediaId = $('#r-omedia').value || null;
+    data.start = fromLocalInput($('#r-ostart').value); data.end = fromLocalInput($('#r-oend').value);
+    if (data.start && data.end && data.end <= data.start) { err.textContent = 'النهاية يجب أن تكون بعد البداية.'; return; }
+  }
   if (type === 'event') { const d = $('#r-date').value; data.date = d ? new Date(d + 'T12:00').getTime() : null; data.competitionId = $('#r-comp').value || null; data.mediaId = $('#r-media').value || null; data.groupId = $('#r-egroup').value || null; }
   try { await act(() => id ? api('PUT', `/api/admin/${coll}/${id}`, data) : api('POST', `/api/admin/${coll}`, data), 'تم الحفظ.'); $('#resource-dialog').close(); }
   catch (x) { err.textContent = x.message; }
@@ -871,7 +950,7 @@ $('#save-schedule').onclick = async () => {
 const ROLES = {
   owner: { name: 'مالك المنصة', how: 'حساب ببريد وكلمة مرور (يُنشأ مرة واحدة من صفحة الإعداد)', can: 'كل الصلاحيات: هوية الشركة والشعار، إضافة المديرين وحذفهم، المسابقات والأسئلة، الشاشات والصور، الرسائل، التحليلات والتصدير.' },
   manager: { name: 'مدير', how: 'حساب يضيفه المالك', can: 'إدارة المسابقات والأسئلة والجدولة، الشاشات والمجموعات والصور والفعاليات، اعتماد الرسائل، التحليلات والتصدير. لا يعدّل هوية الشركة ولا الحسابات.' },
-  employee: { name: 'موظف', how: 'بدون حساب: يمسح QR ويكتب اسمه', can: 'المشاركة في المسابقات، إرسال رسائل للشاشة، تقييم الفعاليات بدون اسم، متابعة النتائج وصفحة «حسابي».' },
+  employee: { name: 'موظف', how: 'بدون حساب: يمسح QR ويكتب اسمه', can: 'المشاركة في المسابقات، إرسال رسائل للشاشة، تقييم الفعاليات بدون اسم، تصفح عروض RASF Plus، متابعة النتائج وصفحة «حسابي».' },
   kiosk: { name: 'شاشة اللمس (LG)', how: 'رابط سري خاص بكل شاشة', can: 'عرض المسابقة أو الصورة، وتسجيل مشاركة من يكتب اسمه على الشاشة.' },
 };
 async function renderRoles() {
@@ -1106,6 +1185,7 @@ function openView(name) {
   if (name === 'admin') renderAdmin();
   if (name === 'results') renderResults();
   if (name === 'account') renderAccount();
+  if (name === 'plus') { renderPlus(); loadOffers(); }
   window.scrollTo(0, 0);
 }
 $$('.nav-link').forEach((b) => b.addEventListener('click', () => openView(b.dataset.view)));

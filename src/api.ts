@@ -4,6 +4,7 @@ import {
 } from "./lib";
 import { Participant, Staff, currentParticipant, participantName, requireStaff } from "./auth";
 import { adminList as surveyAdminList, publicSurveys } from "./surveys";
+import { adminList as offerAdminList } from "./offers";
 
 const TEXT_TYPES = new Set(["short", "essay"]);
 const Q_TYPES = new Set(["choice", "truefalse", "short", "essay"]);
@@ -411,6 +412,7 @@ export async function adminData(req: Request, env: Env): Promise<Response> {
     pendingMessages: pending.results,
     pendingCount: (featured.results[0] as { n: number }).n,
     surveys: await surveyAdminList(env),
+    offers: await offerAdminList(env),
   }, 200, { ETag: etag, "Cache-Control": "no-cache, private" });
 }
 
@@ -754,6 +756,7 @@ export async function adminRoute(req: Request, env: Env, parts: string[], b: Bod
         await DB.batch([
           DB.prepare("UPDATE screens SET content_media_id = NULL WHERE content_media_id = ?").bind(id),
           DB.prepare("UPDATE events SET media_id = NULL WHERE media_id = ?").bind(id),
+          DB.prepare("UPDATE offers SET media_id = NULL WHERE media_id = ?").bind(id),
           DB.prepare("DELETE FROM media_chunks WHERE media_id = ?").bind(id),
           DB.prepare("DELETE FROM media WHERE id = ? AND kind = 'image'").bind(id),
           bump(DB),
