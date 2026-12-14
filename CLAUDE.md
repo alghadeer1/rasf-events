@@ -13,7 +13,7 @@ An internal events/quiz platform for Rasf Investment (Dam Holding Group, Saudi A
 - `src/index.ts` routing + security headers · `src/api.ts` business logic · `src/auth.ts` staff/participant auth · `src/lib.ts` helpers + `ensureSchema` (auto-creates/upgrades tables) · `src/surveys.ts` anonymous 4-face satisfaction surveys (one response per device, hashed cookie token; staff see totals and unsigned comments only).
 - `public/` vanilla HTML/CSS/JS SPA (`app.js` is the whole front end), `public/_headers` CSP. Screen pages (`/tv`, `/screen/*`) are allowed to be framed (the Nayra CMS embeds them); everything else is `frame-ancestors 'none'`.
 - `migrations/*.sql` schema. Production does NOT run `wrangler d1 migrations apply`; `ensureSchema` applies new migrations idempotently, so any new migration must also be wired into `ensureSchema`.
-- `tests/e2e.py` Playwright end-to-end suite (55 checks) — run against `npx wrangler dev --local`.
+- `tests/e2e.py` Playwright end-to-end suite (70 checks) — run against `npx wrangler dev --local`.
 - `HANDOVER.md` full technical handover (Arabic).
 
 ## Rules
