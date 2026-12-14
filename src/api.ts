@@ -3,6 +3,7 @@ import {
   Body, COLOR_RE, Env, bump, clientIp, fail, int, json, limit, now, optId, optStr, optTime, randomToken, screenKey, sha256, str,
 } from "./lib";
 import { Participant, Staff, currentParticipant, participantName, requireStaff } from "./auth";
+import { adminList as surveyAdminList, publicSurveys } from "./surveys";
 
 const TEXT_TYPES = new Set(["short", "essay"]);
 const Q_TYPES = new Set(["choice", "truefalse", "short", "essay"]);
@@ -92,6 +93,7 @@ export async function publicState(req: Request, env: Env, url: URL): Promise<Res
     participantCount,
     leaderboard,
     screen,
+    surveys: key ? [] : await publicSurveys(env),
   }, 200, cacheHeaders);
 }
 
@@ -408,6 +410,7 @@ export async function adminData(req: Request, env: Env): Promise<Response> {
     media: (media.results as Array<{ id: number }>).map((m) => ({ ...m, url: mediaUrl(m.id) })),
     pendingMessages: pending.results,
     pendingCount: (featured.results[0] as { n: number }).n,
+    surveys: await surveyAdminList(env),
   }, 200, { ETag: etag, "Cache-Control": "no-cache, private" });
 }
 

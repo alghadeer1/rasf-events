@@ -48,6 +48,8 @@ Cloudflare D1 (SQLite)  ← كل البيانات، بما فيها الصور
 | `src/lib.ts` | أدوات مشتركة، وإنشاء الجداول تلقائيًا عند أول تشغيل |
 | `migrations/0001_init.sql` | مخطط قاعدة البيانات الأساسي |
 | `migrations/0002_tv_pairing.sql` | جدول ربط الشاشات بالرمز |
+| `migrations/0003_surveys.sql` | جداول تقييم الرضا |
+| `src/surveys.ts` | تقييم الرضا: الرد بدون اسم، ومرة واحدة لكل جهاز |
 | `public/index.html` + `app.js` + `app.css` | الواجهة كاملة (موظف، نتائج، حسابي، إدارة، شاشة) |
 | `public/_headers` | سياسات الأمان (CSP)، ويُسمح بعرض روابط الشاشات داخل CMS |
 | `wrangler.jsonc` | إعداد Cloudflare (رقم الحساب وقاعدة البيانات) |
@@ -67,6 +69,7 @@ Cloudflare D1 (SQLite)  ← كل البيانات، بما فيها الصور
 | `screen_groups`, `screens`, `screen_pairings` | مجموعات الشاشات، الشاشات، ربط الشاشة برمز |
 | `events` | باقات الفعاليات (مسابقة + صورة + مجموعة شاشات) |
 | `media`, `media_chunks` | مكتبة الصور، مخزّنة داخل القاعدة على أجزاء |
+| `surveys`, `survey_responses` | تقييمات الرضا (٤ وجوه) وردودها؛ الرد مربوط برمز جهاز مشفّر وليس باسم الموظف |
 | `app_state` | الحالة الحالية: المسابقة والسؤال والرسالة المعروضة، والهوية |
 
 الجداول تُنشأ تلقائيًا عند أول طلب، فلا تحتاج المنصة خطوة ترحيل يدوية.
@@ -81,11 +84,12 @@ Cloudflare D1 (SQLite)  ← كل البيانات، بما فيها الصور
 - `POST /api/play/start` و`/api/play/answer`: بدء السؤال والإجابة، والتصحيح يتم في الخادم
 - `POST /api/messages`: إرسال رسالة للمراجعة
 - `GET /api/account`: صفحة «حسابي»
+- `GET /api/survey/:id/mine` و`POST /api/survey/:id`: تقييم الرضا (بدون اسم، مرة واحدة لكل جهاز)
 - `POST /api/tv/pair` و`GET /api/tv/pair/:token`: ربط شاشة برمز
 - `POST /api/screens/:key/heartbeat`: إشارة «متصلة الآن»
 
 **للإدارة (`/api/admin/*`)، وتتطلب جلسة مالك أو مدير:**
-`state`, `competitions`, `questions`, `next-question`, `groups`, `screens`, `events`, `messages`, `media`, `identity` (للمالك فقط), `insights`, `participants`, وإدارة الحسابات (للمالك فقط).
+`state`, `competitions`, `questions`, `surveys`, `next-question`, `groups`, `screens`, `events`, `messages`, `media`, `identity` (للمالك فقط), `insights`, `participants`, وإدارة الحسابات (للمالك فقط).
 
 ---
 

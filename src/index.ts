@@ -3,6 +3,7 @@
 import { Body, Env, HttpError, ensureSchema, fail, json, pathId } from "./lib";
 import * as auth from "./auth";
 import * as api from "./api";
+import * as surveys from "./surveys";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -68,6 +69,10 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   }
   if (p0 === "messages" && m === "POST" && !p1) return api.sendMessage(req, env, b);
   if (p0 === "account" && m === "GET") return api.myAccount(req, env);
+  if (p0 === "survey" && p1) {
+    if (p2 === "mine" && m === "GET") return surveys.mine(req, env, pathId(p1));
+    if (!p2 && m === "POST") return surveys.respond(req, env, pathId(p1), b);
+  }
   if (p0 === "screens" && p1 && p2 === "heartbeat" && m === "POST") return api.heartbeat(env, p1);
   if (p0 === "tv" && p1 === "pair") {
     if (!p2 && m === "POST") return api.createPairing(req, env);
@@ -91,6 +96,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       if (p2 && parts[3] === "reset" && m === "POST") return auth.resetManager(req, env, pathId(p2), b);
       if (p2 && parts[3] === "transfer-owner" && m === "POST") return auth.transferOwner(req, env, pathId(p2));
     }
+    if (p1 === "surveys") return surveys.adminRoute(req, env, p2, parts[3], b);
     return api.adminRoute(req, env, parts.slice(1), b);
   }
   fail(404, "not_found", "المسار غير موجود.");

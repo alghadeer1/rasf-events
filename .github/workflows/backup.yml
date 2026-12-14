@@ -28,6 +28,7 @@ jobs:
             d1 export rasf-events --remote --no-schema
             --table competitions --table questions --table participants --table answers --table scores
             --table messages --table screen_groups --table screens --table events --table media --table media_chunks
+            --table surveys --table survey_responses
             --output rasf-data.sql
       - name: Summary
         run: |

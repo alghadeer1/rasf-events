@@ -36,6 +36,7 @@ const S = {
   rec: null, recQid: null, recLoading: false,
   run: null, kioskName: '', renaming: false,
   insights: {}, staffList: null, people: null,
+  survey: { id: null, mine: null, pick: null, sending: false }, surveyOpen: null, surveyDetail: {},
   skew: 0,
 };
 const serverNow = () => Date.now() + S.skew;
@@ -354,6 +355,62 @@ function renderScreen() {
 }
 
 /* ---------------- /tv pairing (one link for every screen) ---------------- */
+/* ---------------- satisfaction survey (employee) ---------------- */
+const FACES = [
+  { r: 4, emo: '😄', label: 'سعيد جدًا' },
+  { r: 3, emo: '🙂', label: 'سعيد' },
+  { r: 2, emo: '😐', label: 'راضي' },
+  { r: 1, emo: '😞', label: 'غير راضي' },
+];
+const faceOf = (r) => FACES.find((f) => f.r === r) || FACES[3];
+function openSurvey() {
+  const list = (S.pub && S.pub.surveys) || [];
+  return list.find((x) => compWindow(x) === 'open') || null;
+}
+function surveyStatus(t, err) { const n = $('#survey-status'); n.textContent = t || ''; n.classList.toggle('error', !!err); }
+function buildFaces() {
+  const box = $('#survey-faces');
+  FACES.forEach((f) => box.append(el('button', { class: 'face r' + f.r, type: 'button', role: 'radio', 'aria-checked': 'false', 'data-r': f.r,
+    onclick: () => { if (S.survey.sending) return; S.survey.pick = f.r; renderSurvey(); } },
+  el('span', { class: 'emo', 'aria-hidden': 'true', text: f.emo }), el('span', { class: 'lbl', text: f.label }))));
+}
+async function loadMine(id) {
+  try { const r = await api('GET', `/api/survey/${id}/mine`); if (S.survey.id === id) { S.survey.mine = r; renderSurvey(); } }
+  catch { if (S.survey.id === id) { S.survey.mine = { voted: false }; renderSurvey(); } }
+}
+function renderSurvey() {
+  const card = $('#survey-card');
+  const sv = MODE === 'employee' ? openSurvey() : null;
+  if (!sv) { card.hidden = true; return; }
+  if (S.survey.id !== sv.id) {
+    S.survey = { id: sv.id, mine: null, pick: null, sending: false };
+    $('#survey-comment').value = ''; surveyStatus('');
+    loadMine(sv.id);
+  }
+  $('#survey-title').textContent = sv.title;
+  if (!S.survey.mine) { card.hidden = true; return; } // wait until we know whether this phone already rated
+  card.hidden = false;
+  const done = !!S.survey.mine.voted;
+  card.classList.toggle('done', done);
+  $('#survey-body').hidden = done;
+  if (done) { surveyStatus('شكرًا لك، وصل تقييمك' + (S.survey.mine.rating ? ' ' + faceOf(S.survey.mine.rating).emo : '') + '.'); return; }
+  $$('#survey-faces .face').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.r) === S.survey.pick)));
+  $('#survey-send').disabled = !S.survey.pick || S.survey.sending;
+}
+$('#survey-send').onclick = async () => {
+  const id = S.survey.id, rating = S.survey.pick;
+  if (!id || !rating || S.survey.sending) return;
+  S.survey.sending = true; renderSurvey(); surveyStatus('');
+  try {
+    await api('POST', `/api/survey/${id}`, { rating, comment: $('#survey-comment').value });
+    if (S.survey.id === id) S.survey.mine = { voted: true, rating };
+  } catch (e) {
+    if (e.code === 'already_voted') S.survey.mine = { voted: true, rating: null };
+    else surveyStatus(e.message, true);
+  } finally { S.survey.sending = false; renderSurvey(); }
+};
+buildFaces();
+
 const pairing = { token: null, code: null, timer: null, gen: 0 };
 function showBadge() {
   const b = $('#pair-badge'); if (!b) return;
@@ -412,7 +469,7 @@ function drawQR(target) {
 /* ======================================================================
    Admin
    ====================================================================== */
-const A = () => S.admin || { competitions: [], questions: [], groups: [], screens: [], events: [], media: [], pendingMessages: [], state: {} };
+const A = () => S.admin || { competitions: [], questions: [], groups: [], screens: [], events: [], media: [], pendingMessages: [], surveys: [], state: {} };
 const isOwner = () => S.staff && S.staff.role === 'owner';
 const activeComp = () => { const id = A().state.activeCompetitionId; return A().competitions.find((c) => c.id === id) || null; };
 const compQuestions = (cid) => A().questions.filter((q) => q.competitionId === cid);
@@ -483,7 +540,7 @@ function renderAdmin() {
         el('button', { class: 'mini-button', type: 'button', text: 'تعديل', onclick: () => openResource('event', e.id) }),
         confirmButton('حذف', () => act(() => api('DELETE', `/api/admin/events/${e.id}`), 'تم حذف الفعالية.')))));
   });
-  renderMessagesAdmin(); renderLinks(); renderMedia(); renderQuestionsAdmin();
+  renderMessagesAdmin(); renderSurveysAdmin(); renderLinks(); renderMedia(); renderQuestionsAdmin();
   $('#identity-lock').hidden = isOwner();
   ['#logo-upload', '#primary-color', '#accent-color', '#background-color', '#save-identity', '#reset-identity'].forEach((x) => ($(x).disabled = !isOwner()));
   $('#schedule-for').textContent = c ? 'المسابقة النشطة: ' + c.name : 'فعّل مسابقة أولًا لضبط جدولتها.';
@@ -492,6 +549,74 @@ function renderAdmin() {
   $('#next-question').disabled = !c; $('#stop-question').disabled = !a.state.activeQuestionId;
   if (!$('#pane-insights').hidden) renderInsights();
   if (!$('#pane-roles').hidden) renderRoles();
+}
+
+/* ---------------- satisfaction surveys (admin) ---------------- */
+function surveyWindowLabel(x) {
+  if (x.closed) return 'مغلق';
+  const w = compWindow(x);
+  return w === 'before' ? 'مجدول' : w === 'after' ? 'انتهى' : 'مفتوح الآن';
+}
+async function loadSurveyDetail(id) {
+  try { S.surveyDetail[id] = await api('GET', `/api/admin/surveys/${id}`); }
+  catch (e) { S.surveyDetail[id] = { error: e.message }; }
+  if (S.surveyOpen === id) renderAdmin();
+}
+function surveyResults(x) {
+  const d = S.surveyDetail[x.id];
+  const box = el('div', { class: 'survey-results' });
+  if (!d) { box.append(el('div', { class: 'empty', style: 'border:0;padding:0', text: 'جارٍ تحميل النتائج…' })); return box; }
+  if (d.error) { box.append(el('div', { class: 'empty', style: 'border:0;padding:0', text: d.error })); return box; }
+  const total = d.total, max = Math.max(1, ...FACES.map((f) => d.counts[f.r]));
+  box.append(el('b', { text: 'عدد المقيّمين: ' + ar(total) }));
+  FACES.forEach((f) => {
+    const n = d.counts[f.r];
+    box.append(el('div', { class: 'bar-row r' + f.r }, el('span', { class: 'lbl', text: f.emo + ' ' + f.label }), el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: 'width:' + (n / max * 100) + '%' })), el('span', { class: 'pct', text: ar(n) + (total ? ' (' + ar(Math.round(n / total * 100)) + '٪)' : '') })));
+  });
+  const cm = el('div', { class: 'comments' });
+  if (!d.comments.length) cm.append(el('div', { class: 'empty', style: 'border:0;padding:0', text: 'لا توجد ملاحظات مكتوبة.' }));
+  d.comments.forEach((c) => cm.append(el('div', {}, el('span', { text: faceOf(c.rating).emo + ' ' }), document.createTextNode(c.comment), el('small', { style: 'color:#8a7462;margin-inline-start:8px', text: fmtDate(c.at) }))));
+  box.append(el('b', { text: 'الملاحظات' }), cm,
+    el('div', { class: 'sr-actions' },
+      el('button', { class: 'mini-button', type: 'button', text: 'تحديث النتائج', onclick: () => loadSurveyDetail(x.id) }),
+      el('button', { class: 'mini-button', type: 'button', text: 'تصدير Excel', onclick: () => exportSurvey(x.id) })));
+  return box;
+}
+function renderSurveysAdmin() {
+  const list = $('#survey-list'); list.replaceChildren();
+  const a = A();
+  if (!a.surveys.length) list.append(el('div', { class: 'empty', text: 'أنشئ أول تقييم، مثل: «تقييم فعالية اليوم الوطني» أو «تقييم الربع الرابع».' }));
+  a.surveys.forEach((x) => {
+    const label = surveyWindowLabel(x); const on = label === 'مفتوح الآن';
+    const ev = x.eventId ? byId(a.events, x.eventId) : null;
+    const sub = [ev ? ev.name : null, x.start ? 'من ' + fmtDate(x.start) : null, x.end ? 'إلى ' + fmtDate(x.end) : null, ar(x.total) + ' تقييم'].filter(Boolean).join(' · ');
+    const open = S.surveyOpen === x.id;
+    list.append(el('div', { class: 'resource-item' },
+      el('span', { class: 'ri-name' }, el('b', { text: x.title }), el('br'), el('small', { style: 'color:#8a7462', text: sub })),
+      el('span', { class: 'resource-status' + (on ? ' on' : ''), text: label }),
+      el('span', { class: 'ri-actions' },
+        el('button', { class: 'mini-button', type: 'button', text: open ? 'إخفاء النتائج' : 'النتائج', onclick: () => { S.surveyOpen = open ? null : x.id; if (!open) { delete S.surveyDetail[x.id]; loadSurveyDetail(x.id); } renderAdmin(); } }),
+        on ? el('button', { class: 'mini-button', type: 'button', text: 'إغلاق الآن', onclick: () => quiet(act(() => api('POST', `/api/admin/surveys/${x.id}/close`), 'تم إغلاق التقييم.')) })
+          : el('button', { class: 'mini-button', type: 'button', text: 'فتح الآن', onclick: () => quiet(act(() => api('POST', `/api/admin/surveys/${x.id}/open`), 'التقييم مفتوح الآن للموظفين.')) }),
+        el('button', { class: 'mini-button', type: 'button', text: 'تعديل', onclick: () => openResource('survey', x.id) }),
+        confirmButton('حذف', () => act(() => api('DELETE', `/api/admin/surveys/${x.id}`), 'تم حذف التقييم ونتائجه.'))),
+      open ? surveyResults(x) : null));
+  });
+}
+async function exportSurvey(id) {
+  toast('جارٍ تجهيز ملف Excel…');
+  try { await loadXLSX(); } catch { return toast('تعذر تحميل أداة Excel، حدّث الصفحة وحاول.'); }
+  let d; try { d = await api('GET', `/api/admin/surveys/${id}`); } catch (e) { return toast(e.message); }
+  const X = window.XLSX; const wb = X.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  const add = (rows, name, cols) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [{ 'لا توجد بيانات': '' }]); ws['!cols'] = cols.map((w) => ({ wch: w })); X.utils.book_append_sheet(wb, ws, name); };
+  add(FACES.map((f) => ({ 'التقييم': f.label, 'العدد': d.counts[f.r], 'النسبة': d.total ? Math.round(d.counts[f.r] / d.total * 100) + '%' : '' })).concat([{ 'التقييم': 'المجموع', 'العدد': d.total, 'النسبة': '' }]), 'الملخص', [16, 10, 10]);
+  add(d.comments.map((c) => ({ 'التقييم': faceOf(c.rating).label, 'الملاحظة': c.comment, 'الوقت': new Date(c.at).toLocaleString('en-GB') })), 'الملاحظات', [14, 60, 22]);
+  const buf = X.write(wb, { bookType: 'xlsx', type: 'array' });
+  const safe = (d.survey.title || 'تقييم').replace(/[\\/:*?"<>|]/g, '').slice(0, 40);
+  const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const link = el('a', { href: url, download: 'تقييم ' + safe + '.xlsx', style: 'display:none' }); document.body.append(link); link.click();
+  setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 2000);
+  toast('تم تجهيز الملف.');
 }
 
 function contentSelect(value, onChange, placeholder) {
@@ -674,18 +799,23 @@ $('#question-form').addEventListener('submit', async (e) => {
 
 /* resource editor (competition / group / screen / event) */
 function openResource(type, id) {
-  const lists = { competition: A().competitions, group: A().groups, screen: A().screens, event: A().events };
+  const lists = { competition: A().competitions, group: A().groups, screen: A().screens, event: A().events, survey: A().surveys.map((x) => ({ ...x, name: x.title })) };
   const cur = id ? byId(lists[type], id) || {} : {};
-  const titles = { competition: 'مسابقة', group: 'مجموعة عرض', screen: 'شاشة عرض', event: 'فعالية' };
+  const titles = { competition: 'مسابقة', group: 'مجموعة عرض', screen: 'شاشة عرض', event: 'فعالية', survey: 'تقييم رضا' };
   $('#resource-title').textContent = (id ? 'تعديل ' : 'إضافة ') + titles[type]; $('#resource-type').value = type; $('#resource-id').value = id || ''; $('#resource-error').textContent = '';
   const w = $('#field-wrap'); w.replaceChildren();
   const field = (label, input) => w.append(el('label', {}, label, input));
   const input = (attrs, value) => { const i = el('input', attrs); i.value = value || ''; return i; };
   const select = (sid, opts, val, empty) => { const s = el('select', { id: sid }); if (empty) s.append(el('option', { value: '', text: empty })); opts.forEach((o) => s.append(el('option', { value: o.id, text: o.name }))); s.value = val ? String(val) : ''; return s; };
-  const nameLabels = { competition: 'اسم المسابقة', group: 'اسم المجموعة', screen: 'اسم الشاشة', event: 'اسم الفعالية أو اليوم العالمي' };
+  const nameLabels = { competition: 'اسم المسابقة', group: 'اسم المجموعة', screen: 'اسم الشاشة', event: 'اسم الفعالية أو اليوم العالمي', survey: 'عنوان التقييم (يظهر للموظفين)' };
   field(nameLabels[type], input({ id: 'r-name', maxlength: '80' }, cur.name));
   if (type === 'competition') { field('بداية المسابقة (اختياري)', input({ id: 'r-start', type: 'datetime-local' }, toLocalInput(cur.start))); field('نهاية المسابقة (اختياري)', input({ id: 'r-end', type: 'datetime-local' }, toLocalInput(cur.end))); }
   if (type === 'screen') field('مجموعة العرض', select('r-group', A().groups, cur.groupId, 'بدون مجموعة'));
+  if (type === 'survey') {
+    field('الفعالية المرتبطة (اختياري)', select('r-sevent', A().events, cur.eventId, 'بدون فعالية (مثلًا تقييم ربع سنوي)'));
+    field('بداية التقييم (اختياري، فارغ = يبدأ فورًا)', input({ id: 'r-sstart', type: 'datetime-local' }, toLocalInput(cur.start)));
+    field('نهاية التقييم (اختياري، فارغ = حتى تغلقه)', input({ id: 'r-send', type: 'datetime-local' }, toLocalInput(cur.end)));
+  }
   if (type === 'event') {
     field('تاريخ الفعالية', input({ id: 'r-date', type: 'date' }, cur.date ? toLocalInput(cur.date).slice(0, 10) : ''));
     field('المسابقة المرتبطة', select('r-comp', A().competitions, cur.competitionId, 'بدون مسابقة'));
@@ -700,10 +830,11 @@ $('#resource-form').addEventListener('submit', async (e) => {
   const type = $('#resource-type').value, id = $('#resource-id').value, name = $('#r-name').value.trim();
   const err = $('#resource-error');
   if (!name) { err.textContent = 'اكتب الاسم.'; return; }
-  const coll = { competition: 'competitions', group: 'groups', screen: 'screens', event: 'events' }[type];
+  const coll = { competition: 'competitions', group: 'groups', screen: 'screens', event: 'events', survey: 'surveys' }[type];
   const data = { name };
   if (type === 'competition') { data.start = fromLocalInput($('#r-start').value); data.end = fromLocalInput($('#r-end').value); if (data.start && data.end && data.end <= data.start) { err.textContent = 'النهاية يجب أن تكون بعد البداية.'; return; } }
   if (type === 'screen') data.groupId = $('#r-group').value || null;
+  if (type === 'survey') { delete data.name; data.title = name; data.eventId = $('#r-sevent').value || null; data.start = fromLocalInput($('#r-sstart').value); data.end = fromLocalInput($('#r-send').value); if (data.start && data.end && data.end <= data.start) { err.textContent = 'النهاية يجب أن تكون بعد البداية.'; return; } }
   if (type === 'event') { const d = $('#r-date').value; data.date = d ? new Date(d + 'T12:00').getTime() : null; data.competitionId = $('#r-comp').value || null; data.mediaId = $('#r-media').value || null; data.groupId = $('#r-egroup').value || null; }
   try { await act(() => id ? api('PUT', `/api/admin/${coll}/${id}`, data) : api('POST', `/api/admin/${coll}`, data), 'تم الحفظ.'); $('#resource-dialog').close(); }
   catch (x) { err.textContent = x.message; }
@@ -740,7 +871,7 @@ $('#save-schedule').onclick = async () => {
 const ROLES = {
   owner: { name: 'مالك المنصة', how: 'حساب ببريد وكلمة مرور (يُنشأ مرة واحدة من صفحة الإعداد)', can: 'كل الصلاحيات: هوية الشركة والشعار، إضافة المديرين وحذفهم، المسابقات والأسئلة، الشاشات والصور، الرسائل، التحليلات والتصدير.' },
   manager: { name: 'مدير', how: 'حساب يضيفه المالك', can: 'إدارة المسابقات والأسئلة والجدولة، الشاشات والمجموعات والصور والفعاليات، اعتماد الرسائل، التحليلات والتصدير. لا يعدّل هوية الشركة ولا الحسابات.' },
-  employee: { name: 'موظف', how: 'بدون حساب: يمسح QR ويكتب اسمه', can: 'المشاركة في المسابقات، إرسال رسائل للشاشة، متابعة النتائج وصفحة «حسابي».' },
+  employee: { name: 'موظف', how: 'بدون حساب: يمسح QR ويكتب اسمه', can: 'المشاركة في المسابقات، إرسال رسائل للشاشة، تقييم الفعاليات بدون اسم، متابعة النتائج وصفحة «حسابي».' },
   kiosk: { name: 'شاشة اللمس (LG)', how: 'رابط سري خاص بكل شاشة', can: 'عرض المسابقة أو الصورة، وتسجيل مشاركة من يكتب اسمه على الشاشة.' },
 };
 async function renderRoles() {
@@ -980,7 +1111,7 @@ function openView(name) {
 $$('.nav-link').forEach((b) => b.addEventListener('click', () => openView(b.dataset.view)));
 
 function renderAll() {
-  applyIdentity(); renderDisplay(); renderScreen(); renderResults();
+  applyIdentity(); renderDisplay(); renderSurvey(); renderScreen(); renderResults();
   if ($('#admin').classList.contains('active')) renderAdmin();
 }
 
@@ -1056,7 +1187,7 @@ async function boot() {
     every(CFG.phonePollMs, () => refreshPublic());
   }
   // Scheduled windows open/close on time without any server change.
-  setInterval(() => { if (!S.run) { renderDisplay(); if ($('#admin').classList.contains('active') && !document.querySelector('dialog[open]')) renderAdmin(); } }, 30000);
+  setInterval(() => { if (!S.run) { renderDisplay(); renderSurvey(); if ($('#admin').classList.contains('active') && !document.querySelector('dialog[open]')) renderAdmin(); } }, 30000);
 }
 boot();
 })();

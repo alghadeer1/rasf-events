@@ -31,6 +31,17 @@
 
   <!-- ================= Employee display ================= -->
   <section id="display" class="view active" aria-labelledby="competition-title">
+    <article id="survey-card" class="survey-card glass-panel" hidden aria-labelledby="survey-title">
+      <p class="eyebrow">قيّم تجربتك</p>
+      <h2 id="survey-title"></h2>
+      <div id="survey-body">
+        <p class="survey-hint">اختر الوجه الأقرب لرأيك. التقييم بدون اسم.</p>
+        <div id="survey-faces" class="survey-faces" role="radiogroup" aria-label="التقييم"></div>
+        <textarea id="survey-comment" maxlength="300" placeholder="ملاحظة أو اقتراح (اختياري)"></textarea>
+        <button id="survey-send" class="primary-button" type="button" disabled>إرسال التقييم</button>
+      </div>
+      <p id="survey-status" class="survey-status" aria-live="polite"></p>
+    </article>
     <div class="display-layout">
       <article class="question-card glass-panel">
         <div class="question-meta"><span id="round-label" class="round-label">مسابقة رصف</span><span id="question-number"></span></div>
@@ -136,6 +147,7 @@
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">▣</span><button class="mini-button" data-resource="screen" type="button">+ شاشة</button></div><h2>شاشات العرض</h2><p>اختر ما تعرضه كل شاشة وانسخ رابطها لجهاز LG.</p><div id="screen-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">✹</span><button class="mini-button" data-resource="event" type="button">+ فعالية</button></div><h2>استوديو الفعاليات</h2><p>جهّز باقة الفعالية: مسابقة وصورة ومجموعة شاشات، ثم شغّلها بضغطة.</p><div id="event-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">✉</span><span id="message-badge" class="resource-status">٠ جديدة</span></div><h2>رسائل الموظفين</h2><p>راجع الرسائل ثم اعرض المختار منها على الشاشات.</p><div id="message-list" class="resource-list"></div></article>
+      <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">☺</span><button class="mini-button" data-resource="survey" type="button">+ تقييم</button></div><h2>تقييم الرضا</h2><p>بعد كل فعالية أو كل ربع سنة: يختار الموظف وجهًا من أربعة، بدون اسم.</p><div id="survey-list" class="resource-list"></div></article>
       <article class="control-card glass-panel"><div class="control-top"><span class="control-icon">⌘</span></div><h2>روابط المنصة</h2><p>رابط الموظفين يفتحه رمز QR، ورابط كل شاشة في قائمة الشاشات.</p><div id="link-list" class="resource-list"></div></article>
     </div>
     <div class="admin-grid">
