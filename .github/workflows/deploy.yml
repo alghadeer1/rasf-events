@@ -22,17 +22,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Upload secrets and deploy
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: e3b07cc9ba119eff78d2308d8a871aa9
-          secrets: |
-            SETUP_KEY
-            SESSION_SECRET
-          # Tables are created by the Worker itself on first request (src/lib.ts ensureSchema),
-          # so the token only needs "Workers Scripts: Edit".
-          command: deploy
+      # Secrets go up together with the code (--secrets-file), so the very first deploy to a
+      # new account works too. Tables are created by the Worker itself on first request
+      # (src/lib.ts ensureSchema), so the token only needs "Workers Scripts: Edit".
+      - name: Deploy (code + secrets)
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e3b07cc9ba119eff78d2308d8a871aa9
           SETUP_KEY: ${{ secrets.SETUP_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: |
+          umask 077
+          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP + "/secrets.json", JSON.stringify({ SETUP_KEY: process.env.SETUP_KEY, SESSION_SECRET: process.env.SESSION_SECRET }))'
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
+          rm -f "$RUNNER_TEMP/secrets.json"
