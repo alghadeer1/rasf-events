@@ -23,7 +23,7 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: 6783d6f9f0039732fb9344bc0cc867ed
+          accountId: e3b07cc9ba119eff78d2308d8a871aa9
           command: >-
             d1 export rasf-events --remote --no-schema
             --table competitions --table questions --table participants --table answers --table scores

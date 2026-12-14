@@ -5,7 +5,7 @@ Instructions for Claude when working on this repository.
 ## What this is
 An internal events/quiz platform for Rasf Investment (Dam Holding Group, Saudi Arabia). Employees scan a QR code and answer questions. LG StanbyME portrait screens, driven by the Nayra (النيرة) signage CMS, display the quiz. Managers run everything from `/admin`.
 
-- Live: https://rasf-events.s-aldweesh.workers.dev (screens: `/tv`, admin: `/admin`)
+- Live: https://rasf-events.rasf.workers.dev (screens: `/tv`, admin: `/admin`)
 - Stack: one Cloudflare Worker (TypeScript, no framework) + Cloudflare D1 (SQLite). Free plan only — do not add paid services (R2, Access, KV paid tiers) without the owner's approval.
 - UI language: Arabic, RTL. All user-facing text in Arabic. The owner communicates in Gulf Arabic.
 

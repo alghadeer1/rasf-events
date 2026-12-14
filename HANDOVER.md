@@ -9,9 +9,9 @@
 
 | البند | القيمة |
 |---|---|
-| الرابط المباشر | https://rasf-events.s-aldweesh.workers.dev |
-| رابط الشاشات (واحد للكل) | https://rasf-events.s-aldweesh.workers.dev/tv |
-| لوحة الإدارة | https://rasf-events.s-aldweesh.workers.dev/admin |
+| الرابط المباشر | https://rasf-events.rasf.workers.dev |
+| رابط الشاشات (واحد للكل) | https://rasf-events.rasf.workers.dev/tv |
+| لوحة الإدارة | https://rasf-events.rasf.workers.dev/admin |
 | مستودع الكود | https://github.com/Sulaiman-012/rasf-events |
 | الاستضافة | Cloudflare Workers + D1 (الخطة المجانية) |
 | التكلفة الشهرية | ٠ ريال |
@@ -114,7 +114,7 @@ Cloudflare D1 (SQLite)  ← كل البيانات، بما فيها الصور
 |---|---|---|
 | GitHub | `Sulaiman-012` | المستودع `rasf-events` |
 | Cloudflare | s.aldweesh@daamco.sa | Worker `rasf-events` + قاعدة D1 `rasf-events` |
-| دومين | `s-aldweesh.workers.dev` | رابط مجاني مؤقت؛ يمكن ربط دومين الشركة |
+| دومين | `rasf.workers.dev` | رابط مجاني مؤقت؛ يمكن ربط دومين الشركة |
 
 **لنقل المنصة لحساب الشركة:**
 1. نقل المستودع: GitHub ← Settings ← Transfer ownership.

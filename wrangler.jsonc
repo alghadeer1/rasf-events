@@ -2,7 +2,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "rasf-events",
-  "account_id": "6783d6f9f0039732fb9344bc0cc867ed",
+  "account_id": "e3b07cc9ba119eff78d2308d8a871aa9",
   "main": "src/index.ts",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
@@ -23,7 +23,7 @@
     {
       "binding": "DB",
       "database_name": "rasf-events",
-      "database_id": "ca939fa0-58bd-437a-adc8-9392d4155907",
+      "database_id": "bf4a2cb6-d124-4412-a970-eef3e0353a36",
       "migrations_dir": "migrations"
     }
   ],
