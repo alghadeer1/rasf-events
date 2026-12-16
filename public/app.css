@@ -285,8 +285,7 @@ html.screen-mode .featured-message{margin-top:auto}
 @media(max-width:600px){.plus-grid{grid-template-columns:1fr;gap:16px}.offer-card h3{font-size:19px}}
 .screen-mode #plus{display:none!important}
 
-/* Background: soft diagonal stripes in the approved brown #473530, almost transparent (as in the RASF
-   anniversary poster). Full page, no circles. */
+/* Background: thin diagonal lines in the approved brown #473530, almost transparent. Full page, no circles. */
 .ambient{display:none!important}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.045) 0 44px,transparent 44px 88px)!important}
-html.screen-mode body::before{opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.05) 0 40px,transparent 40px 80px)!important}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.06) 0 6px,transparent 6px 56px)!important}
+html.screen-mode body::before{opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.06) 0 6px,transparent 6px 56px)!important}
