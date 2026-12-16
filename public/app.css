@@ -285,7 +285,8 @@ html.screen-mode .featured-message{margin-top:auto}
 @media(max-width:600px){.plus-grid{grid-template-columns:1fr;gap:16px}.offer-card h3{font-size:19px}}
 .screen-mode #plus{display:none!important}
 
-/* Background: thin diagonal lines in the approved brown #473530, almost transparent. Full page, no circles. */
+/* Background: diagonal lines in the approved brown #473530, almost transparent, on the edges only
+   (top-left and bottom-right corners fade out toward the middle). No circles. */
 .ambient{display:none!important}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.06) 0 6px,transparent 6px 56px)!important}
-html.screen-mode body::before{opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.06) 0 6px,transparent 6px 56px)!important}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.07) 0 10px,transparent 10px 56px)!important;-webkit-mask-image:linear-gradient(135deg,#000 0 16%,transparent 34% 66%,#000 84%);mask-image:linear-gradient(135deg,#000 0 16%,transparent 34% 66%,#000 84%)}
+html.screen-mode body::before{opacity:1!important;background:repeating-linear-gradient(60deg,rgba(71,53,48,.07) 0 10px,transparent 10px 56px)!important}
